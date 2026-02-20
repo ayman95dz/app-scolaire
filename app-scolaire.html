@@ -1,0 +1,313 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Assistant Scolaire</title>
+
+<style>
+
+body{
+    margin:0;
+    font-family:Segoe UI;
+    background:#62666b;
+}
+
+/* ===== FENÊTRE CONNEXION ===== */
+
+#loginScreen{
+    position:fixed;
+    width:100%;
+    height:100%;
+    background:#4f46e5;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    flex-direction:column;
+    color:white;
+}
+
+#app{
+    display:none;
+}
+
+/* ===== STRUCTURE ===== */
+
+header{
+    background:#4f46e5;
+    color:white;
+    padding:20px;
+    text-align:center;
+}
+
+.container{
+    max-width:1100px;
+    margin:auto;
+    padding:15px;
+}
+
+.card{
+    background:white;
+    padding:15px;
+    border-radius:15px;
+    box-shadow:0 5px 15px rgba(0,0,0,0.1);
+    margin-bottom:20px;
+}
+
+button{
+    padding:8px 12px;
+    border:none;
+    border-radius:8px;
+    cursor:pointer;
+    background:#4f46e5;
+    color:white;
+    margin:5px;
+}
+
+input,select{
+    padding:8px;
+    width:100%;
+    margin:5px 0;
+    border-radius:8px;
+    border:1px solid #ccc;
+}
+
+/* ===== CALENDRIER ===== */
+
+#calendar{
+    display:grid;
+    grid-template-columns:repeat(7,1fr);
+    gap:0;
+}
+
+.day{
+    min-height:100px;
+    border:1px solid black; /* cadrillage noir */
+    padding:5px;
+    font-size:12px;
+    position:relative;
+}
+
+.day:hover {
+  background: gray;
+}
+
+.day-header{
+    background:#4f46e5;
+    color:white;
+    text-align:center;
+    font-weight:bold;
+}
+
+.today{
+    background:#fff3a3;
+}
+
+.task{
+    padding:4px;
+    margin-top:4px;
+    border-radius:6px;
+    font-size:11px;
+    color:white;
+    position:relative;
+}
+
+.delete{
+    position:absolute;
+    right:3px;
+    top:0;
+    cursor:pointer;
+}
+
+/* ===== COULEURS MATIÈRES ===== */
+
+.Mathématiques{background:#0f172a;}        /* bleu foncé */
+.Français{background:#dc2626;}            /* rouge */
+.Anglais{background:#16a34a;}             /* vert */
+.Histoire-Géo-EMC{background:#f97316;}    /* orange */
+.Technologie{background:#000000;}         /* noir */
+.Espagnol{background:#10b981;}            /* vert émeraude */
+.SVT{background:#ec4899;}                 /* rose */
+.Physique-Chimie{background:#7c3aed;}     /* violet */
+
+/* Responsive téléphone */
+
+@media(max-width:700px){
+    #calendar{
+        grid-template-columns:repeat(2,1fr);
+    }
+}
+
+</style>
+</head>
+<body>
+
+<!-- ===== ÉCRAN CONNEXION ===== -->
+
+<div id="loginScreen">
+<h1>📚 Assistant Scolaire</h1>
+<input type="text" id="username" placeholder="Entre ton prénom">
+<button onclick="login()">Connexion</button>
+<button onclick="guest()">Mode invité</button>
+</div>
+
+<!-- ===== APPLICATION ===== -->
+
+<div id="app">
+
+<header>
+<h2 id="welcome"></h2>
+</header>
+
+<div class="container">
+
+<div class="card">
+<h3>Ajouter un devoir</h3>
+
+<select id="subject">
+<option>Mathématiques</option>
+<option>Français</option>
+<option>Anglais</option>
+<option>Histoire-Géo-EMC</option>
+<option>Technologie</option>
+<option>Espagnol</option>
+<option>SVT</option>
+<option>Physique-Chimie</option>
+</select>
+
+<input type="date" id="date">
+<input type="text" id="desc" placeholder="Description du devoir">
+<button onclick="addTask()">Ajouter</button>
+</div>
+
+<div class="card">
+<h3 id="monthTitle"></h3>
+<div id="calendar"></div>
+</div>
+
+</div>
+</div>
+
+<script>
+
+let currentDate=new Date();
+let tasks=JSON.parse(localStorage.getItem("tasks"))||[];
+
+/* ===== CONNEXION ===== */
+
+function login(){
+    let name=document.getElementById("username").value;
+    if(!name) return alert("Entre ton prénom");
+    localStorage.setItem("user",name);
+    startApp(name);
+}
+
+function guest(){
+    startApp("Invité");
+}
+
+function startApp(name){
+    document.getElementById("loginScreen").style.display="none";
+    document.getElementById("app").style.display="block";
+    document.getElementById("welcome").innerText="Bienvenue "+name;
+}
+
+/* ===== CALENDRIER ===== */
+
+function generateCalendar(){
+
+    const calendar=document.getElementById("calendar");
+    calendar.innerHTML="";
+
+    const year=currentDate.getFullYear();
+    const month=currentDate.getMonth();
+    const today=new Date();
+
+    const monthNames=["Janvier","Février","Mars","Avril","Mai","Juin",
+    "Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
+
+    document.getElementById("monthTitle").innerText=
+        monthNames[month]+" "+year;
+
+    const days=["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"];
+
+    days.forEach(d=>{
+        let div=document.createElement("div");
+        div.className="day day-header";
+        div.innerText=d;
+        calendar.appendChild(div);
+    });
+
+    let firstDay=new Date(year,month,1).getDay();
+    let daysInMonth=new Date(year,month+1,0).getDate();
+    let start=firstDay===0?6:firstDay-1;
+
+    for(let i=0;i<start;i++){
+        calendar.appendChild(document.createElement("div"));
+    }
+
+    for(let i=1;i<=daysInMonth;i++){
+
+        let day=document.createElement("div");
+        day.className="day";
+        day.innerHTML="<strong>"+i+"</strong>";
+
+        if(i===today.getDate() &&
+           month===today.getMonth() &&
+           year===today.getFullYear()){
+            day.classList.add("today");
+        }
+
+        tasks.forEach((t,index)=>{
+            let taskDate=new Date(t.date);
+            if(taskDate.getDate()===i &&
+               taskDate.getMonth()===month &&
+               taskDate.getFullYear()===year){
+
+                let div=document.createElement("div");
+                div.className="task "+t.subject;
+                div.innerHTML=t.subject+" : "+t.desc;
+
+                let del=document.createElement("span");
+                del.className="delete";
+                del.innerHTML="❌";
+                del.onclick=()=>{
+                    tasks.splice(index,1);
+                    localStorage.setItem("tasks",JSON.stringify(tasks));
+                    generateCalendar();
+                };
+
+                div.appendChild(del);
+                day.appendChild(div);
+            }
+        });
+
+        calendar.appendChild(day);
+    }
+}
+
+/* ===== AJOUT DEVOIR ===== */
+
+function addTask(){
+    let subject=document.getElementById("subject").value;
+    let date=document.getElementById("date").value;
+    let desc=document.getElementById("desc").value;
+
+    if(!date||!desc) return alert("Remplis tout");
+
+    tasks.push({subject,date,desc});
+    localStorage.setItem("tasks",JSON.stringify(tasks));
+    generateCalendar();
+}
+
+generateCalendar();
+
+let savedUser=localStorage.getItem("user");
+if(savedUser){
+    startApp(savedUser);
+}
+
+</script>
+</body>
+</html>
